@@ -453,23 +453,25 @@ function App() {
                     return (
                       <Card
                         key={contestant.id}
-                        className={`transition-all duration-300 glass border ${
+                        className={`transition-all duration-300 glass border cursor-pointer ${
                           scored
-                            ? "border-green-500/30 bg-green-500/5 cursor-not-allowed"
-                            : "border-primary/10 hover:border-primary/30 hover:glow-sm cursor-pointer hover:scale-[1.02]"
+                            ? "border-green-500/30 bg-green-500/5 hover:border-green-500/50 hover:scale-[1.01]"
+                            : "border-primary/10 hover:border-primary/30 hover:glow-sm hover:scale-[1.02]"
                         }`}
                         onClick={() => {
-                          if (scored) {
-                            return; // Prevent clicking if already scored
-                          }
                           setSelectedContestant(contestant);
-                          setScores({});
                           const existing = data.scores.find(
                             (s) =>
                               s.contestantId === contestant.id &&
                               s.categoryId === selectedCategory.id,
                           );
-                          if (existing) setScores(existing.criteriaScores);
+                          if (existing) {
+                            // Load existing scores for viewing
+                            setScores(existing.criteriaScores);
+                          } else {
+                            // Clear scores for new entry
+                            setScores({});
+                          }
                           setView("scoring");
                         }}
                       >
@@ -484,6 +486,7 @@ function App() {
                               </p>
                               <p className="text-xs text-muted-foreground">
                                 {contestant.gender}
+                                {scored && <span className="ml-2 text-green-500">• Click to view score</span>}
                               </p>
                             </div>
                             {scored && (
@@ -503,6 +506,9 @@ function App() {
   }
 
   if (view === "scoring") {
+    // Check if this contestant is already scored
+    const isAlreadyScored = isScored(selectedContestant.id, selectedCategory.id);
+    
     // Calculate weighted total
     let totalScore = 0;
     selectedCategory.criteria.forEach((criterion) => {
@@ -522,13 +528,21 @@ function App() {
           {/* Header */}
           <header className="glass border-b border-primary/10 p-4 md:p-6">
             <div className="max-w-4xl mx-auto">
-              <Button
-                variant="ghost"
-                className="pl-0 hover:bg-transparent hover:text-primary mb-4"
-                onClick={() => setView("dashboard")}
-              >
-                ← Back to Dashboard
-              </Button>
+              <div className="flex items-center justify-between mb-4">
+                <Button
+                  variant="ghost"
+                  className="pl-0 hover:bg-transparent hover:text-primary"
+                  onClick={() => setView("dashboard")}
+                >
+                  ← Back to Dashboard
+                </Button>
+                {isAlreadyScored && (
+                  <div className="flex items-center gap-2 px-4 py-2 bg-green-500/20 border border-green-500/30 rounded-lg">
+                    <CheckCircle2 className="h-5 w-5 text-green-500" />
+                    <span className="text-sm font-semibold text-green-500">Viewing Your Score</span>
+                  </div>
+                )}
+              </div>
               <div className="flex items-center gap-4">
                 <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-primary to-purple-600 flex items-center justify-center font-bold text-white text-2xl glow">
                   #{selectedContestant.number}

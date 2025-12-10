@@ -66,7 +66,11 @@ function AdminView() {
   // Filter results by category
   const filteredResults = selectedCategory === 'all' 
     ? results 
-    : results.filter(r => r.category?.id === selectedCategory);
+    : results.filter(r => {
+        const categoryId = r.category?.id;
+        // Ensure both are same type for comparison
+        return categoryId === selectedCategory || String(categoryId) === String(selectedCategory);
+      });
 
   // Get leading contestant
   const leadingContestant = filteredResults.length > 0 ? filteredResults[0] : null;
@@ -241,9 +245,11 @@ function AdminView() {
         ) : (
           <div className="space-y-4">
             {filteredResults.map((result, index) => {
-              const isExpanded = expandedContestant === `${result.contestant?.id}-${result.category?.id}`;
+              const contestantId = result.contestant?.id;
+              const categoryId = result.category?.id;
+              const resultKey = `contestant-${contestantId}-category-${categoryId}`;
+              const isExpanded = expandedContestant === resultKey;
               const rank = index + 1;
-              const resultKey = `${result.contestant?.id}-${result.category?.id}`;
               
               return (
                 <Card 
@@ -320,7 +326,11 @@ function AdminView() {
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => setExpandedContestant(isExpanded ? null : resultKey)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          e.preventDefault();
+                          setExpandedContestant(prev => prev === resultKey ? null : resultKey);
+                        }}
                         className="flex-shrink-0 hover:bg-primary/10"
                       >
                         {isExpanded ? <ChevronUp className="h-6 w-6" /> : <ChevronDown className="h-6 w-6" />}
@@ -328,7 +338,17 @@ function AdminView() {
                     </div>
 
                     {/* Expanded Details */}
-                    {isExpanded && result.breakdown && (
+                    {(() => {
+                      const shouldExpand = isExpanded && result.breakdown && result.breakdown.length > 0;
+                      console.log(`Contestant ${contestantId}-${categoryId}:`, {
+                        resultKey,
+                        expandedContestant,
+                        isExpanded,
+                        shouldExpand,
+                        hasBreakdown: !!result.breakdown
+                      });
+                      return shouldExpand;
+                    })() && (
                       <div className="mt-6 pt-6 border-t-2 border-primary/20">
                         <h4 className="text-lg font-bold mb-4 flex items-center gap-2">
                           <Trophy className="h-5 w-5 text-primary" />
@@ -338,15 +358,15 @@ function AdminView() {
                           {result.breakdown.map((score, idx) => (
                             <div key={idx} className="glass p-5 rounded-xl border-2 border-primary/10 hover:border-primary/20 transition-all">
                               <div className="flex justify-between items-center mb-4">
-                                <div className="flex items-center gap-3">
-                                  <div className="w-10 h-10 bg-gradient-to-br from-primary to-purple-600 rounded-lg flex items-center justify-center text-white font-bold glow-sm">
-                                    J{idx + 1}
+                                  <div className="flex items-center gap-3">
+                                    <div className="w-10 h-10 bg-gradient-to-br from-primary to-purple-600 rounded-lg flex items-center justify-center text-white font-bold glow-sm">
+                                      J{score.judgeId}
+                                    </div>
+                                    <div>
+                                      <p className="font-bold text-lg">{score.judgeName || `Judge ${score.judgeId}`}</p>
+                                      <p className="text-xs text-muted-foreground">Individual Assessment</p>
+                                    </div>
                                   </div>
-                                  <div>
-                                    <p className="font-bold text-lg">Judge {idx + 1}</p>
-                                    <p className="text-xs text-muted-foreground">Individual Assessment</p>
-                                  </div>
-                                </div>
                                 <div className="text-right">
                                   <p className="text-3xl font-bold text-primary">{score.score.toFixed(2)}</p>
                                   <p className="text-xs text-muted-foreground">out of 100</p>
